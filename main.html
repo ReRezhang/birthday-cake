@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8"/>
+    <meta name="robots" content="noindex, nofollow"/>
+    <meta name="googlebot" content="noindex, nofollow"/>
+    <title>birthday - JSRUN 驱动</title>
+
+    <script type="text/javascript" src="" ></script>
+    <link rel="stylesheet" type="text/css" href="main.css"/>
+
+</head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Happy Birthday Jasmine</title>
+    <style>
+        body { 
+            margin: 0; overflow: hidden; 
+            /* 梦幻紫背景 */
+            background: radial-gradient(circle at center, #2E003E 0%, #000000 100%);
+            font-family: 'Georgia', serif; 
+        }
+        canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+        
+        /* 文字上移，防止遮挡蛋糕 */
+        #ui-container {
+            position: absolute; top: 8%; width: 100%; text-align: center; color: #FFD700;
+            pointer-events: none; z-index: 10; 
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+            transition: all 1s;
+        }
+        h1 { font-size: 6vw; margin: 0; color: #fff; opacity: 0.9; }
+        h2 { font-size: 12vw; margin: 5px 0; color: #FFD700; font-family: 'Brush Script MT', cursive; }
+        p { font-size: 4vw; opacity: 0.8; margin-top: 5px; color: #pink; font-family: sans-serif; }
+
+        /* 启动层 */
+        #start-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.92); z-index: 9999;
+            display: flex; justify-content: center; align-items: center;
+            flex-direction: column; color: #FFD700; transition: opacity 0.8s;
+        }
+        #start-btn {
+            border: 2px solid #FFD700; padding: 12px 40px; border-radius: 50px;
+            font-size: 20px; background: rgba(255, 215, 0, 0.15); color: #FFD700;
+            pointer-events: auto; cursor: pointer; margin-top: 30px; 
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.4);
+        }
+        #start-btn:active { transform: scale(0.95); background: rgba(255, 215, 0, 0.4); }
+    </style>
+</head>
+<body>
+
+    <div id="start-overlay">
+        <h1 style="font-size: 5vw">A Gift For</h1>
+        <h2 style="font-size: 10vw">Jasmine</h2>
+        <div id="start-btn">Make a Wish ✨</div>
+    </div>
+
+    <div id="ui-container" style="opacity: 0;">
+        <h1>Happy Birthday</h1>
+        <h2>Jasmine</h2>
+        <p id="sub-text">Wait for the cake...</p>
+    </div>
+
+    <script>
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        const F = { G3: 196, A3: 220, B3: 247, C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, A4: 440, B4: 494, C5: 523, D5: 587 };
+        const melody = [
+            [F.G3,0.3],[F.G3,0.1],[F.A3,0.4],[F.G3,0.4],[F.C4,0.4],[F.B3,0.8], 
+            [F.G3,0.3],[F.G3,0.1],[F.A3,0.4],[F.G3,0.4],[F.D4,0.4],[F.C4,0.8], 
+            [F.G3,0.3],[F.G3,0.1],[F.G4,0.4],[F.E4,0.4],[F.C4,0.4],[F.B3,0.4],[F.A3,0.4], 
+            [F.F4,0.3],[F.F4,0.1],[F.E4,0.4],[F.C4,0.4],[F.D4,0.4],[F.C4,1.2]
+        ];
+        let noteIndex = 0, nextNoteTime = 0, isPlaying = false;
+
+        function playTone(f, d, t) {
+            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+            o.type = 'triangle'; o.frequency.value = f;
+            g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.15, t+0.05); g.gain.exponentialRampToValueAtTime(0.001, t+d);
+            o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+d+0.1);
+        }
+        function scheduler() {
+            if(!isPlaying) return;
+            while(nextNoteTime < audioCtx.currentTime + 0.2) {
+                const n = melody[noteIndex % melody.length];
+                playTone(n[0], n[1], nextNoteTime); nextNoteTime += n[1]+0.05; noteIndex++;
+            }
+            requestAnimationFrame(scheduler);
+        }
+        function startMusic() {
+            if(!audioCtx) audioCtx = new AudioContext();
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            isPlaying = true; nextNoteTime = audioCtx.currentTime + 0.5; noteIndex = 0; scheduler();
+        }
+
+        // 启动逻辑
+        const btn = document.getElementById('start-btn');
+        const overlay = document.getElementById('start-overlay');
+        const ui = document.getElementById('ui-container');
+        function init() {
+            btn.innerText = "Loading...";
+            try { startMusic(); } catch(e){}
+            setTimeout(() => {
+                overlay.style.opacity = 0; ui.style.opacity = 1;
+                setTimeout(() => overlay.remove(), 800);
+            }, 300);
+        }
+        btn.addEventListener('click', init); btn.addEventListener('touchstart', init);
+    </script>
+
+    <script type="importmap">
+        { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x2E003E, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 1, 1000);
+        camera.position.set(0, 40, 140); // 视角拉高一点
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 0.8; controls.enablePan = false;
+        controls.maxPolarAngle = Math.PI/2 - 0.1;
+
+        // 灯光
+        scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+        const dl = new THREE.DirectionalLight(0xffeedd, 1.2); dl.position.set(50, 100, 50); dl.castShadow = true; scene.add(dl);
+        const pl = new THREE.PointLight(0xffaa00, 2, 50); pl.position.set(0, 30, 20); scene.add(pl);
+
+        // --- �� 制作精致蛋糕 ---
+        const cakeGroup = new THREE.Group();
+        
+        // 材质库
+        const matPlate = new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.8, roughness: 0.2 });
+        const matCream = new THREE.MeshStandardMaterial({ color: 0xfffff0, roughness: 0.4 });
+        const matPink = new THREE.MeshStandardMaterial({ color: 0xffb7c5, roughness: 0.3 }); // 樱花粉
+        const matChoco = new THREE.MeshStandardMaterial({ color: 0x5d3a1a, roughness: 0.6 }); 
+        const matCandle = new THREE.MeshStandardMaterial({ color: 0xff6666, emissive: 0x330000 });
+        const matFlame = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+        
+        // 1. 银色托盘
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 1, 64), matPlate);
+        plate.receiveShadow = true;
+        cakeGroup.add(plate);
+
+        // 2. 底层蛋糕 (大)
+        const baseLayer = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 10, 64), matCream);
+        baseLayer.position.y = 5.5; baseLayer.castShadow = true;
+        cakeGroup.add(baseLayer);
+
+        // 底层装饰 - 底部一圈珍珠
+        for(let i=0; i<24; i++) {
+            const a = (i/24)*Math.PI*2;
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 16), matPink);
+            b.position.set(Math.cos(a)*18, 1, Math.sin(a)*18);
+            baseLayer.add(b);
+        }
+
+        // 3. 顶层蛋糕 (小)
+        const topLayer = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 8, 64), matPink);
+        topLayer.position.y = 14.5; topLayer.castShadow = true;
+        cakeGroup.add(topLayer);
+
+        // 顶层装饰 - 底部一圈奶油
+        for(let i=0; i<18; i++) {
+            const a = (i/18)*Math.PI*2;
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 16), matCream);
+            b.position.set(Math.cos(a)*12, -3.5, Math.sin(a)*12);
+            topLayer.add(b);
+        }
+
+        // 4. 蜡烛与火焰 ��
+        const flames = []; // 存储火焰引用以便动画
+        const lights = []; // 存储烛光引用
+
+        for(let i=0; i<5; i++) {
+            const a = (i/5)*Math.PI*2;
+            const x = Math.cos(a)*7;
+            const z = Math.sin(a)*7;
+            
+            // 蜡烛身
+            const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 5, 16), matCandle);
+            candle.position.set(x, 21, z);
+            cakeGroup.add(candle);
+
+            // 火焰 (用拉伸的球体模拟)
+            const flameGeo = new THREE.SphereGeometry(0.5, 16, 16);
+            flameGeo.scale(0.8, 1.5, 0.8); // 拉长成水滴状
+            flameGeo.translate(0, 0.5, 0); // 调整中心到底部
+            const flame = new THREE.Mesh(flameGeo, matFlame.clone()); // 克隆材质以独立控制颜色
+            flame.position.set(0, 2.5, 0);
+            candle.add(flame);
+            flames.push(flame);
+
+            // 烛光 (PointLight)
+            const light = new THREE.PointLight(0xffaa00, 1, 10);
+            light.position.set(0, 3, 0);
+            candle.add(light);
+            lights.push(light);
+        }
+
+        // 5. 顶层中心的大樱桃 ��
+        const cherry = new THREE.Mesh(new THREE.SphereGeometry(2, 32, 32), new THREE.MeshStandardMaterial({color: 0xaa0000, roughness: 0.1, metalness: 0.2}));
+        cherry.position.y = 19.5;
+        cakeGroup.add(cherry);
+
+        // 放到很高的地方
+        cakeGroup.position.y = 200;
+        scene.add(cakeGroup);
+
+        // --- 粒子雨 ---
+        const pGeo = new THREE.BufferGeometry();
+        const pPos = [];
+        for(let i=0; i<400; i++) pPos.push((Math.random()-0.5)*200, (Math.random()-0.5)*200, (Math.random()-0.5)*200);
+        pGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
+        const parts = new THREE.Points(pGeo, new THREE.PointsMaterial({size:0.8, color:0xffffff, transparent:true, opacity:0.6}));
+        scene.add(parts);
+
+        // --- 动画逻辑 ---
+        let dropped = false;
+        
+        function dropCake() {
+            if(dropped) return;
+            dropped = true;
+            document.getElementById('sub-text').innerText = "Make a wish!";
+            
+            gsap.to(cakeGroup.position, {
+                y: -10, // 稍微低一点，让出文字位置
+                duration: 2.5, 
+                ease: "elastic.out(1, 0.5)",
+                delay: 0.2
+            });
+        }
+        
+        // 绑定点击事件 (触发掉落)
+        window.addEventListener('touchstart', dropCake, {once:true});
+        window.addEventListener('mousedown', dropCake, {once:true});
+
+        // 渲染循环
+        const clock = new THREE.Clock();
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            const time = clock.getElapsedTime();
+
+            // 粒子旋转
+            parts.rotation.y = time * 0.05;
+
+            // �� 烛火动态闪烁 ��
+            flames.forEach((f, i) => {
+                // 随机缩放模拟风吹
+                const scale = 1 + Math.sin(time * 10 + i * 100) * 0.1 + Math.random() * 0.1;
+                f.scale.set(scale, scale, scale);
+                
+                // 颜色在黄和红之间微调
+                const flicker = Math.random() > 0.9;
+                f.material.color.setHex(flicker ? 0xffdd00 : 0xffaa00);
+            });
+
+            lights.forEach((l, i) => {
+                // 亮度随机闪烁
+                l.intensity = 1 + Math.sin(time * 20 + i) * 0.3 + Math.random() * 0.2;
+            });
+
+            renderer.render(scene, camera);
+        }
+        animate();
+        window.onresize = () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); };
+    </script>
+</body>
+</html>
+<script type="application/javascript" src="main.js"></script>
+</html>
+
